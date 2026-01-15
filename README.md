@@ -1,36 +1,223 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Real Estate Portfolio Intelligence Agent
 
-## Getting Started
+A production-ready web application that automatically monitors news and official sources for signals that could affect a property portfolio, then scores impact, summarizes, and alerts the user.
 
-First, run the development server:
+## Features
+
+### Core Functionality
+
+1. **Portfolio Management**
+   - CRUD operations for properties
+   - Excel import with automatic column mapping
+   - Support for tenant information, mortgage details, and strategy types (BTL/HMO/SA)
+
+2. **Signal Ingestion**
+   - RSS feed parsing and ingestion
+   - Extensible architecture for additional source types (API, Email, PDF)
+   - Automatic deduplication and normalization
+
+3. **AI Enrichment**
+   - Automatic categorization (rates_finance, regulation_tax, planning_development, etc.)
+   - Entity extraction (councils, legislation, employers, projects, locations)
+   - Summary generation and relevance assessment
+   - Suggested actions
+
+4. **Matching & Scoring**
+   - Location-based matching (postcode, town, county)
+   - Keyword/watchlist matching with proximity fallback
+   - Three-dimensional scoring: Relevance, Impact, Urgency (0-5 each)
+   - Automatic alert triggering based on thresholds
+
+5. **Notifications**
+   - Instant email alerts for high-impact items
+   - Daily digest emails
+   - Weekly trend reports
+
+6. **Risk Log & UI**
+   - Inbox with status management (new/triaged/dismissed/actioned)
+   - Searchable risk log with filters
+   - Property-specific signal views
+   - Trends dashboard with charts
+
+## Tech Stack
+
+- **Frontend**: Next.js 16 (App Router), TypeScript, Tailwind CSS
+- **Backend**: Next.js API Routes
+- **Database**: Supabase (PostgreSQL)
+- **AI**: OpenAI GPT-4o-mini
+- **Email**: Resend
+- **Charts**: Recharts
+- **Excel Parsing**: xlsx
+
+## Setup
+
+### 1. Install Dependencies
+
+```bash
+npm install
+```
+
+### 2. Set Up Supabase
+
+1. Create a new Supabase project at https://supabase.com
+2. Run the migration file: `supabase/migrations/001_initial_schema.sql`
+3. Get your project URL and anon key from Supabase dashboard
+
+### 3. Configure Environment Variables
+
+Copy `.env.local.example` to `.env.local` and fill in:
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
+SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
+
+OPENAI_API_KEY=your_openai_api_key
+
+RESEND_API_KEY=your_resend_api_key
+NOTIFICATION_EMAIL_FROM=noreply@yourdomain.com
+NOTIFICATION_EMAIL_TO=your@email.com
+
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+
+CRON_SECRET=your_random_secret_for_cron_jobs
+```
+
+### 4. Run Development Server
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Visit http://localhost:3000
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scheduled Jobs
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The application requires scheduled jobs to:
+1. Ingest RSS feeds (hourly)
+2. Process deduplication and enrichment (hourly)
+3. Send daily digests (daily at 9 AM)
+4. Send weekly digests (weekly on Monday)
 
-## Learn More
+### Option 1: GitHub Actions Cron
 
-To learn more about Next.js, take a look at the following resources:
+Create `.github/workflows/cron.yml`:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```yaml
+name: Scheduled Jobs
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+on:
+  schedule:
+    - cron: '0 * * * *'  # Hourly
+    - cron: '0 9 * * *'   # Daily at 9 AM
+    - cron: '0 9 * * 1'   # Weekly on Monday
 
-## Deploy on Vercel
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Ingestion
+        run: |
+          curl -X POST ${{ secrets.APP_URL }}/api/ingest \
+            -H "x-cron-secret: ${{ secrets.CRON_SECRET }}"
+  
+  daily-digest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send Daily Digest
+        run: |
+          curl -X POST ${{ secrets.APP_URL }}/api/digest/daily \
+            -H "x-cron-secret: ${{ secrets.CRON_SECRET }}"
+  
+  weekly-digest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send Weekly Digest
+        run: |
+          curl -X POST ${{ secrets.APP_URL }}/api/digest/weekly \
+            -H "x-cron-secret: ${{ secrets.CRON_SECRET }}"
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### Option 2: Supabase Edge Functions + pg_cron
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Set up Supabase Edge Functions with pg_cron extension.
+
+### Option 3: External Cron Service
+
+Use services like cron-job.org or EasyCron to hit the API endpoints.
+
+## Excel Import Format
+
+The Excel import supports flexible column naming. Common column names are automatically mapped:
+
+**Required:**
+- `nickname` / `name` / `property_name` - Property identifier
+
+**Location (at least one required):**
+- `postcode` / `post_code` / `postal_code`
+- `town` / `city` / `location`
+- `county` / `region`
+
+**Optional:**
+- `strategy` - BTL, HMO, SA, or Other
+- `tenant_name` / `tenant` / `occupier`
+- `tenant_type` / `tenant_category`
+- `lender` / `mortgage_lender` / `bank`
+- `mortgage_type` / `mortgage`
+- `renewal_date` / `mortgage_renewal`
+- `notes` / `note` / `comments`
+
+## Usage
+
+1. **Add Properties**: Import from Excel or add manually via the Properties page
+2. **Configure Sources**: Add RSS feeds in Settings
+3. **Set Email**: Configure your email address in Settings
+4. **Monitor**: Check Inbox for new signals, Risk Log for all items, Trends for analytics
+5. **Manage**: Update status of signals (triaged/actioned/dismissed) as you process them
+
+## Architecture
+
+### Data Flow
+
+1. **Ingestion** → Raw items stored in `raw_items` table
+2. **Deduplication** → Canonical items created in `canonical_items` table
+3. **Enrichment** → AI analysis stored in `enrichments` table
+4. **Scoring** → Matching and scoring in `scores` table
+5. **Alerts** → Notifications sent and logged in `notifications` table
+
+### Key Services
+
+- `rss-ingestion.ts` - RSS feed fetching and parsing
+- `deduplication.ts` - URL normalization and duplicate detection
+- `ai-enrichment.ts` - OpenAI integration for categorization and summarization
+- `matching-scoring.ts` - Property matching and score calculation
+- `notifications.ts` - Email alert and digest generation
+
+## Security
+
+- Environment variables for all secrets
+- Cron secret verification for scheduled jobs
+- Input validation on all API endpoints
+- Supabase RLS policies (configure as needed)
+
+## Deployment
+
+### Vercel (Recommended)
+
+1. Push to GitHub
+2. Import project in Vercel
+3. Add environment variables
+4. Deploy
+5. Set up cron jobs (Vercel Cron or external service)
+
+### Other Platforms
+
+The app can be deployed to any platform supporting Next.js:
+- Railway
+- Render
+- AWS Amplify
+- DigitalOcean App Platform
+
+## License
+
+MIT

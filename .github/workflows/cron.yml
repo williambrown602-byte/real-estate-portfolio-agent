@@ -1,0 +1,36 @@
+name: Scheduled Jobs
+
+on:
+  schedule:
+    - cron: '0 * * * *'  # Hourly - ingest feeds
+    - cron: '0 9 * * *'   # Daily at 9 AM - daily digest
+    - cron: '0 9 * * 1'   # Weekly on Monday at 9 AM - weekly digest
+  workflow_dispatch:  # Allow manual triggering
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Ingestion Pipeline
+        run: |
+          curl -X POST ${{ secrets.APP_URL }}/api/ingest \
+            -H "x-cron-secret: ${{ secrets.CRON_SECRET }}" \
+            -H "Content-Type: application/json"
+  
+  daily-digest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send Daily Digest
+        run: |
+          curl -X POST ${{ secrets.APP_URL }}/api/digest/daily \
+            -H "x-cron-secret: ${{ secrets.CRON_SECRET }}" \
+            -H "Content-Type: application/json"
+  
+  weekly-digest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send Weekly Digest
+        run: |
+          curl -X POST ${{ secrets.APP_URL }}/api/digest/weekly \
+            -H "x-cron-secret: ${{ secrets.CRON_SECRET }}" \
+            -H "Content-Type: application/json"
