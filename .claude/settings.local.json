@@ -11,7 +11,11 @@
       "Bash(node -e:*)",
       "Bash(taskkill:*)",
       "Bash(npx tsc:*)",
-      "Bash(git add:*)"
+      "Bash(git add:*)",
+      "Bash(git commit -m \"$\\(cat <<''EOF''\nAdd real estate portfolio intelligence agent with AI-powered relevance filtering\n\n- Complete Next.js app with Supabase backend\n- RSS feed ingestion and deduplication\n- Comprehensive relevance filter for real estate content\n- AI enrichment using OpenAI GPT-4o-mini\n- Property matching and scoring system\n- Email notifications via Resend\n- Property portfolio management interface\n\nCo-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>\nEOF\n\\)\")",
+      "Bash(npm install:*)",
+      "Bash(vercel:*)",
+      "Bash(git commit:*)"
     ]
   }
 }

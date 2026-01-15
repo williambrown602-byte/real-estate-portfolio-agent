@@ -16,11 +16,8 @@ export async function POST(request: NextRequest) {
     };
     
     const result = await importPropertiesFromExcel(file, options);
-    
-    return NextResponse.json({
-      success: true,
-      ...result,
-    });
+
+    return NextResponse.json(result);
   } catch (error: any) {
     return NextResponse.json(
       { error: error.message },

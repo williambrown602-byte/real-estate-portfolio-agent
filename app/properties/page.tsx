@@ -117,7 +117,7 @@ export default function PropertiesPage() {
                     <div className="mt-3">
                       <p className="font-semibold">Errors ({importResult.errors.length}):</p>
                       <ul className="list-disc list-inside mt-2 text-sm max-h-60 overflow-y-auto">
-                        {importResult.errors.map((err, idx) => (
+                        {importResult.errors.map((err: string, idx: number) => (
                           <li key={idx} className="text-red-700">{err}</li>
                         ))}
                       </ul>
