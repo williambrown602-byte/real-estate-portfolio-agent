@@ -128,7 +128,7 @@ const RELEVANCE_KEYWORDS = {
     'boots', 'superdrug', 'wilko', 'poundland', 'b&m',
     'gym group', 'pure gym', 'nuffield health', 'david lloyd',
     'hotel chain', 'travelodge', 'premier inn', 'holiday inn',
-    'pub chain', 'wetherspoon', "greene king", 'marston's',
+    'pub chain', 'wetherspoon', 'greene king', 'marstons',
   ],
 
   // Government/council actions
