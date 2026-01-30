@@ -47,5 +47,7 @@ diverse-portfolio.xlsx
 
 # Temporary directories
 tmpclaude-*
+nul
+.claude/
 
 .vercel
